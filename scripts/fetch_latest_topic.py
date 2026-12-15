@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -262,13 +263,35 @@ def fetch_rss(url: str) -> str:
         return response.read().decode("utf-8", errors="replace")
 
 
+TITLE_PATTERNS = [
+    "「{topic}」知ってた？",
+    "{topic}、何が起きてる？",
+    "今日の話題：{topic}",
+    "{topic}が話題になってる理由",
+    "「{topic}」のニュース、ポイントは？",
+    "{topic}、ここが気になる",
+]
+
+
+def build_title(topic: str, headline: str) -> str:
+    """Pick a title pattern deterministically from the headline.
+
+    The same headline always yields the same pattern, so re-running the
+    fetch does not change the title (and posted-history checks stay stable),
+    while different headlines spread across the patterns.
+    """
+    digest = hashlib.sha256(headline.encode("utf-8")).digest()
+    pattern = TITLE_PATTERNS[int.from_bytes(digest[:4], "big") % len(TITLE_PATTERNS)]
+    return pattern.format(topic=topic)
+
+
 def build_fact(item: NewsItem) -> dict[str, str]:
     topic = short_topic(item.title)
     category = infer_category(item.title)
     spoken_title = spoken_headline(item.title)
     source = item.source if valid_source_name(item.source) else "ニュース配信元"
     context = CATEGORY_CONTEXT[category]
-    title = f"今日話題の「{topic}」はここを見ると分かりやすい"
+    title = build_title(topic, item.title)
     body = f"{source}は、{item.title}と報じています。{context}"
     narration_title = spoken_title
     narration_body = f"{source}の報道です。{context}"
