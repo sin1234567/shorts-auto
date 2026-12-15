@@ -33,7 +33,13 @@ def test_parse_rss_and_build_fact():
     assert items[0].title == "AI新技術が医療画像の確認を助ける"
     assert fact["category"] == "人体"
     assert fact["source_url"] == "https://example.com/news"
-    assert "今日話題の" in fact["title"]
+    assert "AI新技術" in fact["title"]
+    # Title pattern is chosen deterministically from the headline.
+    assert latest.build_fact(items[0])["title"] == fact["title"]
+    assert fact["title"] in {
+        pattern.format(topic="AI新技術が医療画像の確認を助ける")
+        for pattern in latest.TITLE_PATTERNS
+    }
     assert "エーアイ" in fact["narration_title"]
     assert "研究段階なのか" in fact["body"]
     assert "Example Newsの報道です" in fact["narration_body"]

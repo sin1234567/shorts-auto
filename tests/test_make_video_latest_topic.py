@@ -18,7 +18,7 @@ def test_load_latest_fact_when_enabled(tmp_path, monkeypatch):
     latest.write_text(
         json.dumps(
             {
-                "title": "今日話題の「AI新技術」はここを見ると分かりやすい",
+                "title": "「AI新技術」知ってた？",
                 "body": "今日のニュースではAI新技術が話題です。仕組みを見ると理解しやすいです。",
                 "category": "科学",
                 "narration_title": "今日話題のエーアイ新技術",
@@ -36,7 +36,7 @@ def test_load_latest_fact_when_enabled(tmp_path, monkeypatch):
     fact = make_video.load_latest_fact(set())
 
     assert fact is not None
-    assert fact["title"].startswith("今日話題の「AI新技術」")
+    assert fact["title"] == "「AI新技術」知ってた？"
     assert fact["category"] == "科学"
     assert fact["narration_title"] == "今日話題のエーアイ新技術"
     assert fact["source_url"] == "https://example.com/news"
@@ -48,7 +48,7 @@ def test_load_latest_fact_falls_back_when_disabled_or_posted(tmp_path, monkeypat
     latest.write_text(
         json.dumps(
             {
-                "title": "今日話題の「気象研究」はここを見ると分かりやすい",
+                "title": "気象研究が話題になってる理由",
                 "body": "今日のニュースでは気象研究が話題です。仕組みを見ると理解しやすいです。",
             },
             ensure_ascii=False,
@@ -61,4 +61,4 @@ def test_load_latest_fact_falls_back_when_disabled_or_posted(tmp_path, monkeypat
     assert make_video.load_latest_fact(set()) is None
 
     monkeypatch.setenv("USE_LATEST_TOPIC", "1")
-    assert make_video.load_latest_fact({"今日話題の「気象研究」はここを見ると分かりやすい"}) is None
+    assert make_video.load_latest_fact({"気象研究が話題になってる理由"}) is None
