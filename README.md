@@ -4,24 +4,26 @@ YouTube Shorts を毎日自動生成して投稿するリポジトリです。�
 
 補足:
 
-- ロング動画版は別リポジトリ `C:/Users/fillm/long-video-auto` で管理します
+- ロング動画版は別リポジトリ `long-video-auto` で管理します
 - この README は Shorts 運用のみを対象にします
 
 ## 運用方針
 
 - 本番基準は Linux / GitHub Actions です。
-- Linux 本番でも `edge-tts` を優先し、失敗時のみ `open-jtalk` を使います。
+- 本番 TTS は `open-jtalk` を優先し、失敗時のみ `edge-tts` に fallback します（`daily.yml` の実態）。
 - 音質改善は TTS エンジン差し替えより先に、台本制約・自動整形・短チャンク分割で対応します。
-- TTS は `edge-tts` を標準にし、Linux では失敗時のみ `open-jtalk` に fallback します。
+- 本番投稿は GitHub Actions から即時 `public` 公開します（確認後の公開や予約公開は過去の運用です）。
+- 実行スケジュールは cron `22:00 UTC`（`7:00 JST`）ですが、GitHub Actions の遅延で実際の開始時刻は日によってばらつきます。
 - コード、ワークフロー、ネタ設計、運用ルールを変えたときは、この README に同じターンで追記します。
-- 2026-03-19: Git 無し運用では YouTube 確認を基準にし、アップロード既定は `private` とします。確認後に公開または予約公開へ回します。
+- 2026-03-19: Git 無し運用では YouTube 確認を基準にし、アップロード既定は `private` とします。確認後に公開または予約公開へ回します。（過去の運用。現在の本番は即時 `public` 公開です）
 - 2026-03-19: GitHub Actions の定期実行を再度有効化しました。ローカルの手動・予約投入と併用します。
-- 2026-03-27: 直近の再生数分析では `身近な物 + 意外な事実` が強かったため、比較用に同系統の新ネタを3本追加しました。公開時刻は `12:00 JST` で固定し、しばらくはテーマと尺の差を優先して見ます。
+- 2026-03-27: 直近の再生数分析では `身近な物 + 意外な事実` が強かったため、比較用に同系統の新ネタを3本追加しました。公開時刻は `12:00 JST` で固定し、しばらくはテーマと尺の差を優先して見ます。（過去の運用。現在は cron `22:00 UTC` 実行で即時公開し、開始時刻は Actions の遅延でばらつきます）
 - 2026-04-01: テスト実行は `tests/` に限定し、Windows では `tests_tmp/` を使って一時ディレクトリ権限の不安定さを避けます。`upload_status.json` は失敗時も `source_title` と公開設定を残すようにしました。
 - 2026-04-15: YouTube 認証トークンを更新しました。現在の運用はテスト用アカウント前提ではなく、GitHub Secret `YOUTUBE_TOKEN_JSON` の最新値を基準にします。
 - 2026-04-15: `facts.csv` に動物・植物・自然・人体・日用品を中心に 500 件以上の新ネタを追加しました。既存タイトルの重複は解消済みです。
 - 2026-06-16: YouTube Studio の過去28日分析では、身近な人体、日用品、光・熱・お金系の短い疑問タイトルが比較的強かったため、同系統の新ネタを追加しました。長さは短め、本文は仕組みを1つ入れる方針を維持します。
 - 2026-06-16: 最新話題を優先するため、動画生成前に `scripts/fetch_latest_topic.py` を実行します。取得できた場合は `USE_LATEST_TOPIC=1` で `out/latest_fact.json` をCSVより優先し、取得失敗や不適合な話題の場合は通常の `facts.csv` 運用へ戻します。
+- 2026-12-15: 最新話題のタイトルが「今日話題の「〜」はここを見ると分かりやすい」の一型に偏っていたため、見出しから決定的に選ばれる6つのタイトル型に増やしました。あわせて README の記述を実装（本番 TTS は `open-jtalk` 優先・失敗時 `edge-tts`、本番投稿は即時 `public` 公開、cron `22:00 UTC` 実行で開始時刻は Actions の遅延によりばらつく）に合わせ、ローカル Windows パスを相対パス表記に置き換えました。
 
 ## 構成
 
@@ -48,7 +50,7 @@ shorts-auto/
 
 ## データ
 
-[facts.csv](C:/Users/fillm/shorts-auto/data/facts.csv)
+[facts.csv](./data/facts.csv)
 - UTF-8 の `title,body` CSV
 - 1 行が 1 ネタです
 - タイトルは近縁重複を避け、数字、誤解修正、理由のいずれかを前に出してフックを作ります
@@ -57,7 +59,7 @@ shorts-auto/
 - 2026-03-18: 作業前に README へ今回やる修正方針を追記してから進めます
 - 検証用に特定ネタを出したいときは `FACT_TITLE` 環境変数で `facts.csv` のタイトルを直接指定できます
 
-[posted_facts.txt](C:/Users/fillm/shorts-auto/data/posted_facts.txt)
+[posted_facts.txt](./data/posted_facts.txt)
 - 投稿済みタイトルを 1 行ずつ記録します
 - 再投稿防止に使います
 
@@ -175,7 +177,7 @@ python scripts/make_video.py
 
 - 最新話題は Google News RSS の24時間以内から取得します
 - 政治、事件、事故、訃報などは除外し、科学、健康、生活、気象、技術寄りを優先します
-- 取得結果は [latest_fact.json](C:/Users/fillm/shorts-auto/out/latest_fact.json) に保存されます
+- 取得結果は [latest_fact.json](./out/latest_fact.json) に保存されます
 
 YouTube へ手動アップロードした場合:
 
@@ -192,9 +194,9 @@ python scripts/commit_posted_history.py
 
 主な生成物:
 
-- [short.mp4](C:/Users/fillm/shorts-auto/out/short.mp4)
-- [metadata.json](C:/Users/fillm/shorts-auto/out/metadata.json)
-- [narration_tts.txt](C:/Users/fillm/shorts-auto/out/narration_tts.txt)
+- [short.mp4](./out/short.mp4)
+- [metadata.json](./out/metadata.json)
+- [narration_tts.txt](./out/narration_tts.txt)
 
 YouTube 認証:
 
@@ -251,22 +253,22 @@ python scripts/mark_posted.py
 
 ## GitHub Actions
 
-ワークフローは [daily.yml](C:/Users/fillm/shorts-auto/.github/workflows/daily.yml) です。
+ワークフローは [daily.yml](./.github/workflows/daily.yml) です。
 
 トリガー:
 
 - `workflow_dispatch`
-- `push` to `main`
-- `schedule`
+- `schedule`（cron `22:00 UTC` = `7:00 JST`。GitHub Actions の遅延で実際の開始時刻は日によってばらつきます）
 
 実行内容:
 
 1. Python をセットアップ
 2. Ubuntu 上で `ffmpeg`, `open-jtalk`, Noto フォントをインストール
-3. `python scripts/make_video.py`
-4. `YOUTUBE_TOKEN_JSON` があれば YouTube 投稿
-5. `out/upload_status.json` と `out/metadata.json` を artifact として保存
-6. 投稿成功時のみ `posted_facts.txt` を更新して push
+3. `python scripts/fetch_latest_topic.py` で最新話題を取得（失敗しても続行）
+4. `TTS_BACKEND=open-jtalk` で `python scripts/make_video.py`（失敗時は `edge-tts` で再試行）
+5. `YOUTUBE_TOKEN_JSON` があれば `YOUTUBE_PRIVACY_STATUS=public` で YouTube へ即時公開投稿
+6. `out/upload_status.json` と `out/metadata.json` を artifact として保存
+7. 投稿成功時のみ `posted_facts.txt` を更新して push
 
 必要な GitHub Secret:
 
@@ -282,11 +284,12 @@ python scripts/mark_posted.py
 
 ## 投稿仕様
 
-- `scripts/upload_youtube.py` の既定公開設定は `private`
+- 本番（GitHub Actions）は `YOUTUBE_PRIVACY_STATUS=public` で即時公開します
+- `scripts/upload_youtube.py` 単体の既定公開設定は `private` です（ローカル手動実行時の既定）
 - `YOUTUBE_PRIVACY_STATUS` で `private` / `unlisted` / `public` を上書きできます
 - `YOUTUBE_PUBLISH_AT` を指定すると、`private` のまま予約公開時刻を設定できます
 - 投稿成功時は `out/upload_status.json` に結果を書きます
-- 投稿済みタイトルは [posted_facts.txt](C:/Users/fillm/shorts-auto/data/posted_facts.txt) に記録します
+- 投稿済みタイトルは [posted_facts.txt](./data/posted_facts.txt) に記録します
 - Actions が `Record posted fact` を自動コミットします
 - 2026-03-19: 予約公開の一括投入は YouTube 側の当日アップロード上限で途中停止することがあります。2026-03-20 から 2026-03-22 までは予約投入済みで、2026-03-23 分から再開します。
 - 2026-03-19: GitHub Actions の `schedule` は再度有効です。日次自動投稿とローカル手動運用を併用します。
@@ -307,8 +310,8 @@ python scripts/mark_posted.py
 再開位置:
 
 - 次の予定は 2026-03-23 12:00 JST
-- 次候補は [metadata.json](C:/Users/fillm/shorts-auto/out/metadata.json) に入っている `松ぼっくりの形は種類でかなり違う`
-- 停止時の状態は [upload_status.json](C:/Users/fillm/shorts-auto/out/upload_status.json) の `blocked / uploadLimitExceeded`
+- 次候補は [metadata.json](./out/metadata.json) に入っている `松ぼっくりの形は種類でかなり違う`
+- 停止時の状態は [upload_status.json](./out/upload_status.json) の `blocked / uploadLimitExceeded`
 
 再開コマンド:
 
@@ -414,7 +417,7 @@ Git反映:
 
 - `Fzsle26UzII` は改善前の確認用
 - 以後の動画は、四角文字、音声途切れ、話の薄さを順に詰めた確認用
-- 長尺版は `C:/Users/fillm/long-video-auto` に分離したため、この README では Shorts 運用だけを管理する
+- 長尺版は `long-video-auto` に分離したため、この README では Shorts 運用だけを管理する
 
 ## テスト
 
